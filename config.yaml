@@ -1,0 +1,24 @@
+# Configuração global (lida pelo Terraform via yamldecode e pelos scripts)
+project: aurora-core
+environment: prod              # dev | hml | prod
+region: us-east-1
+
+raw:
+  bucket: "aurora-core-raw-022056094267-us-east-1"   # vazio = <project>-raw-<id da conta>
+  prefix: aurora               # s3://<bucket>/aurora/<cluster>/<schema>/<tabela>/dt=AAAA-MM-DD/
+  database_prefix: raw_        # banco do Glue Data Catalog: raw_<cluster>
+
+glue:
+  version: "5.0"
+  worker_type: G.1X            # G.1X | G.2X
+  number_of_workers: 2         # mínimo 2
+  timeout_minutes: 60
+  max_retries: 0
+
+alarms:
+  notification_emails: []      # e-mails avisados quando um job ou crawler falha (confirmar a assinatura SNS)
+
+tags:
+  owner: squad-dados
+  cost-center: "1234"
+  data-classification: confidential

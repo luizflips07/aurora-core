@@ -1,0 +1,25 @@
+source: core
+schema: public
+table_name: produtos
+glue_table: public_produtos
+
+# Publicado no catálogo do DataZone
+metadata:
+  description: "Catálogo de produtos, com categoria, preço e situação de venda"
+  owner: squad-dados
+  domain: comercial
+  classification: confidential
+  update_frequency: diaria
+
+# --- Carga ---
+load_type: full                # pequena: snapshot diário (é o único modo que reflete DELETE)
+partition_column: id
+partitions: 2
+
+keys: [id]
+columns:
+  - { name: id,        type: bigint,          description: "Identificador único do produto no catálogo de produtos", personal_data: false }
+  - { name: nome,      type: string,          description: "Nome comercial do produto, como é apresentado na venda", personal_data: false }
+  - { name: categoria, type: string,          description: "Categoria comercial em que o produto está classificado", personal_data: false }
+  - { name: preco,     type: "decimal(12,2)", description: "Preço unitário de venda do produto, com duas casas decimais", personal_data: false }
+  - { name: ativo,     type: boolean,         description: "Indica se o produto está disponível para venda no momento", personal_data: false }

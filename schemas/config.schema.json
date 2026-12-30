@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["project", "environment", "region", "raw", "glue", "alarms", "tags"],
+  "additionalProperties": false,
+  "properties": {
+    "project": { "type": "string", "pattern": "^[a-z][a-z0-9-]{2,29}$" },
+    "environment": { "enum": ["dev", "hml", "prod"] },
+    "region": { "type": "string", "pattern": "^[a-z]{2}-[a-z]+-[0-9]$" },
+    "raw": {
+      "type": "object",
+      "required": ["bucket", "prefix", "database_prefix"],
+      "additionalProperties": false,
+      "properties": {
+        "bucket": { "type": "string", "pattern": "^$|^[a-z0-9][a-z0-9.-]{1,50}[a-z0-9]$" },
+        "prefix": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+        "database_prefix": { "type": "string", "pattern": "^[a-z0-9_]*$" }
+      }
+    },
+    "glue": {
+      "type": "object",
+      "required": ["version", "worker_type", "number_of_workers", "timeout_minutes", "max_retries"],
+      "additionalProperties": false,
+      "properties": {
+        "version": { "enum": ["4.0", "5.0"] },
+        "worker_type": { "enum": ["G.1X", "G.2X"] },
+        "number_of_workers": { "type": "integer", "minimum": 2 },
+        "timeout_minutes": { "type": "integer", "minimum": 1 },
+        "max_retries": { "type": "integer", "minimum": 0, "maximum": 3 }
+      }
+    },
+    "alarms": {
+      "type": "object",
+      "required": ["notification_emails"],
+      "additionalProperties": false,
+      "properties": { "notification_emails": { "type": "array", "items": { "type": "string", "pattern": "^[^@ ]+@[^@ ]+$" } } }
+    },
+    "tags": { "type": "object", "additionalProperties": { "type": "string" } }
+  }
+}

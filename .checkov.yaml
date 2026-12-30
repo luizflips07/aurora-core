@@ -1,0 +1,15 @@
+# Exceções justificadas do Checkov para infra/pipeline
+skip-check:
+  - CKV_AWS_144  # replicação entre regiões: fora do escopo do RAW
+  - CKV2_AWS_62  # notificação de eventos S3: não usada
+  - CKV_AWS_18   # log de acesso S3: habilitar na conta real se exigido
+  - CKV_AWS_145  # bucket assets usa SSE-S3 (só script e temporários)
+  - CKV_AWS_195  # security configuration do Glue: cifragem do RAW já é feita pelo bucket (SSE-KMS)
+  - CKV2_AWS_5   # SG usado pela Glue Connection
+  - CKV_AWS_24   # falso positivo: a regra self-referencing do Glue tem outro SG como origem, não 0.0.0.0/0
+  - CKV_AWS_25   # idem
+  - CKV_AWS_260  # idem
+  - CKV_AWS_111  # ec2:CreateNetworkInterface do Glue não aceita restrição útil por recurso
+  - CKV_AWS_356  # idem (ec2:Describe*, ENIs e cloudwatch:PutMetricData)
+  - CKV2_AWS_6   # falso positivo com for_each: o public access block existe para os dois buckets
+  - CKV_AWS_21   # falso positivo com for_each: versionamento existe para os dois buckets

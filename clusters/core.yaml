@@ -1,0 +1,10 @@
+# Um arquivo por cluster Aurora PostgreSQL. O nome do arquivo é o identificador usado nos recursos.
+cluster_identifier: aurora-core    # identificador do cluster no RDS
+database: core                     # database do PostgreSQL
+schedule: "cron(0 5 * * ? *)"      # UTC: 05h = 02h em Brasília. Vazio = só execução manual
+use_reader_endpoint: true          # prefere a réplica de leitura
+
+# Descobertos pelo Terraform a partir do cluster; preencha só para sobrescrever.
+# secret_arn: "arn:aws:secretsmanager:us-east-1:<conta>:secret:..."
+# subnet_ids: ["subnet-..."]                 # a Glue Connection usa a primeira
+# aurora_security_group_id: "sg-..."         # recebe a liberação da 5432

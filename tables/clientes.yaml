@@ -1,0 +1,29 @@
+# Uma tabela por arquivo: cada uma vira um Glue Job e a tabela raw_core.<glue_table> no catálogo.
+source: core                   # deve existir clusters/core.yaml
+schema: public
+table_name: clientes
+glue_table: public_clientes    # sempre <schema>_<table_name>
+
+# Publicado no catálogo do DataZone
+metadata:
+  description: "Cadastro de clientes, com dados de contato e a unidade federativa de cada um"
+  owner: squad-dados
+  domain: comercial
+  classification: confidential
+  update_frequency: diaria
+
+# --- Carga ---
+load_type: incremental         # incremental (job bookmark) | full (snapshot completo a cada execução)
+bookmark_keys: [atualizado_em] # só incremental: colunas que crescem a cada inclusão/alteração
+partition_column: id           # coluna que divide a leitura JDBC em paralelo (hashfield)
+partitions: 4                  # nº de leituras simultâneas no banco
+
+keys: [id]                     # chave primária
+columns:
+  - { name: id,            type: bigint,    description: "Identificador único do cliente no sistema de origem", personal_data: true }
+  - { name: nome,          type: string,    description: "Nome completo do cliente, conforme informado no cadastro", personal_data: true }
+  - { name: email,         type: string,    description: "Endereço de e-mail usado para contato com o cliente", personal_data: true }
+  - { name: uf,            type: string,    description: "Sigla da unidade federativa do endereço do cliente", personal_data: true }
+  - { name: ativo,         type: boolean,   description: "Indica se o cadastro do cliente está ativo no momento", personal_data: false }
+  - { name: criado_em,     type: timestamp, description: "Data e hora de criação do cadastro do cliente", personal_data: false }
+  - { name: atualizado_em, type: timestamp, description: "Data e hora da última alteração do cadastro do cliente", personal_data: false }

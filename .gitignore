@@ -1,0 +1,9 @@
+.terraform/
+*.tfstate*
+infra/**/build/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+solucao.png
+*_override.tf

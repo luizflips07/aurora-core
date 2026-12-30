@@ -1,0 +1,72 @@
+name: validate
+
+on:
+  pull_request:
+    paths: ["config.yaml", "clusters/**", "tables/**", "schemas/**", "src/**", "scripts/**", "tests/**", "mock/**", "infra/**", ".github/workflows/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements-dev.txt
+      - run: python scripts/validate.py          # schema JSON e regras entre arquivos
+      - run: ruff check src scripts tests mock
+      - run: pytest -q
+
+  terraform:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        stack: [pipeline, github_oidc]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: "1.11.4" }
+      - run: terraform fmt -check -recursive infra mock
+      - run: terraform -chdir=infra/${{ matrix.stack }} init -backend=false
+      - run: terraform -chdir=infra/${{ matrix.stack }} validate
+      - name: Plano simulado (YAMLs -> recursos)
+        if: matrix.stack == 'pipeline'
+        run: terraform -chdir=infra/pipeline test
+      - name: Checkov (IaC security)
+        if: matrix.stack == 'pipeline'
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: infra/pipeline
+          framework: terraform
+          config_file: .checkov.yaml
+
+  # Teste de conexão + terraform plan. Pede aprovação (environment aws-plan): roda código do PR com credenciais.
+  plan:
+    needs: [checks, terraform]
+    if: vars.TFSTATE_BUCKET != '' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: aws-plan
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements-dev.txt
+      - id: cfg
+        run: python -c "import yaml; c=yaml.safe_load(open('config.yaml', encoding='utf-8')); print(f\"region={c['region']}\nproject={c['project']}\")" >> "$GITHUB_OUTPUT"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ steps.cfg.outputs.region }}
+      - name: Teste de conexão
+        run: python scripts/test_connection.py
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: "1.11.4" }
+      - run: terraform -chdir=infra/pipeline init -backend-config="bucket=${{ vars.TFSTATE_BUCKET }}" -backend-config="key=${{ steps.cfg.outputs.project }}/pipeline.tfstate" -backend-config="region=${{ steps.cfg.outputs.region }}" -backend-config="encrypt=true"
+      - run: terraform -chdir=infra/pipeline plan -lock=false -input=false
+        env:
+          TF_VAR_notification_emails: ${{ secrets.ALARM_EMAILS }}

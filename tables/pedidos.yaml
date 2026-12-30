@@ -1,0 +1,29 @@
+source: core
+schema: public
+table_name: pedidos
+glue_table: public_pedidos
+
+# Publicado no catálogo do DataZone
+metadata:
+  description: "Pedidos realizados pelos clientes, com produto, quantidade e valor total"
+  owner: squad-dados
+  domain: comercial
+  classification: confidential
+  update_frequency: diaria
+
+# --- Carga ---
+load_type: incremental
+bookmark_keys: [id]            # pedidos só recebe inclusões: a PK sequencial basta
+partition_column: id
+partitions: 8
+worker_type: G.1X
+number_of_workers: 3
+
+keys: [id]
+columns:
+  - { name: id,          type: bigint,          description: "Identificador único do pedido no sistema de origem", personal_data: false }
+  - { name: cliente_id,  type: bigint,          description: "Identificador do cliente que fez o pedido", personal_data: true }
+  - { name: produto_id,  type: bigint,          description: "Identificador do produto incluído no pedido", personal_data: false }
+  - { name: quantidade,  type: int,             description: "Quantidade de unidades do produto no pedido", personal_data: false }
+  - { name: valor_total, type: "decimal(12,2)", description: "Valor total do pedido, com duas casas decimais", personal_data: false }
+  - { name: criado_em,   type: timestamp,       description: "Data e hora em que o pedido foi registrado", personal_data: false }

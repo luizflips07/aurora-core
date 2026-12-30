@@ -1,0 +1,10 @@
+# Copie para cadastrados/aurora.yaml no repositório datazone.
+repositorio: dono/aurora-core          # troque pelo repositório deste projeto no GitHub
+branch: main
+
+glue_database: raw_core
+glue_regiao: us-east-1
+
+owner: squad-dados
+domain: comercial
+classification: confidential

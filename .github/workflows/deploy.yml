@@ -1,0 +1,49 @@
+name: deploy
+
+# Merge na main -> terraform apply. O mock/ não dispara nada: é executado só à mão.
+on:
+  push:
+    branches: [main]
+    paths: ["config.yaml", "clusters/**", "tables/**", "src/**", "infra/pipeline/**"]
+  workflow_dispatch: {}
+
+# OIDC: sem chaves de acesso de longa duração
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements-dev.txt && python scripts/validate.py && pytest -q
+
+  apply:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: aws-prod        # aprovação manual configurada no environment
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pyyaml
+      - id: cfg
+        run: python -c "import yaml; c=yaml.safe_load(open('config.yaml', encoding='utf-8')); print(f\"region={c['region']}\nproject={c['project']}\")" >> "$GITHUB_OUTPUT"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ steps.cfg.outputs.region }}
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: "1.11.4" }
+      - run: terraform -chdir=infra/pipeline init -backend-config="bucket=${{ vars.TFSTATE_BUCKET }}" -backend-config="key=${{ steps.cfg.outputs.project }}/pipeline.tfstate" -backend-config="region=${{ steps.cfg.outputs.region }}" -backend-config="use_lockfile=true" -backend-config="encrypt=true"
+      - run: terraform -chdir=infra/pipeline apply -auto-approve -input=false
+        env:
+          TF_VAR_notification_emails: ${{ secrets.ALARM_EMAILS }}

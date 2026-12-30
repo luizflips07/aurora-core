@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["source", "schema", "table_name", "glue_table", "metadata", "load_type", "keys", "columns"],
+  "additionalProperties": false,
+  "properties": {
+    "source": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+    "schema": { "type": "string", "pattern": "^[a-z_][a-z0-9_]*$" },
+    "table_name": { "type": "string", "pattern": "^[a-z_][a-z0-9_]*$" },
+    "glue_table": { "type": "string", "pattern": "^[a-z_][a-z0-9_]*$" },
+    "metadata": {
+      "type": "object",
+      "required": ["description", "owner", "domain", "classification", "update_frequency"],
+      "additionalProperties": false,
+      "properties": {
+        "description": { "type": "string", "minLength": 10, "maxLength": 2048 },
+        "owner": { "type": "string", "minLength": 1 },
+        "domain": { "type": "string", "minLength": 1 },
+        "classification": { "enum": ["public", "internal", "confidential", "restricted"] },
+        "update_frequency": { "enum": ["tempo_real", "horaria", "diaria", "semanal", "mensal", "sob_demanda"] }
+      }
+    },
+    "load_type": { "enum": ["incremental", "full"] },
+    "bookmark_keys": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z_][a-z0-9_]*$" } },
+    "partition_column": { "type": "string", "pattern": "^[a-z_][a-z0-9_]*$" },
+    "partitions": { "type": "integer", "minimum": 1, "maximum": 64 },
+    "worker_type": { "enum": ["G.1X", "G.2X"] },
+    "number_of_workers": { "type": "integer", "minimum": 2 },
+    "keys": { "type": "array", "items": { "type": "string" } },
+    "columns": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "type", "description", "personal_data"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z_][a-z0-9_]*$" },
+          "type": { "type": "string", "pattern": "^(string|boolean|smallint|int|bigint|float|double|date|timestamp|binary|decimal\\([0-9]+,[0-9]+\\))$" },
+          "description": { "type": "string", "minLength": 10 },
+          "personal_data": { "type": "boolean" }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "load_type": { "const": "incremental" } } },
+      "then": { "required": ["bookmark_keys"] }
+    }
+  ]
+}
