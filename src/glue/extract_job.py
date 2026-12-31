@@ -8,6 +8,7 @@ com a data da inserção no lake.
 """
 import json
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 
 REQUIRED_ARGS = [
@@ -50,6 +51,18 @@ def write_mode(load_type):
     return "append" if load_type == "incremental" else "overwrite"
 
 
+def with_retry(read, attempts=6, wait=20, sleep=time.sleep):
+    """Aurora com auto-pause recusa a primeira conexão enquanto acorda: tenta de novo antes de falhar."""
+    for attempt in range(1, attempts + 1):
+        try:
+            return read()
+        except Exception as exc:
+            if attempt == attempts or "connection attempt failed" not in str(exc).lower():
+                raise
+            print(f"banco indisponível (tentativa {attempt}/{attempts}); aguardando {wait}s")
+            sleep(wait)
+
+
 def main(argv):
     from awsglue.context import GlueContext
     from awsglue.job import Job
@@ -64,7 +77,7 @@ def main(argv):
     read = {"connection_type": "postgresql", "connection_options": connection_options(args)}
     if args["load_type"] == "incremental":
         read["transformation_ctx"] = "source"  # sem isto o bookmark não é registrado
-    frame = glue.create_dynamic_frame.from_options(**read).toDF()
+    frame = with_retry(lambda: glue.create_dynamic_frame.from_options(**read).toDF())
 
     target = f'{args["target_path"].rstrip("/")}/{partition_path()}/'
     if frame.rdd.isEmpty() and args["load_type"] == "incremental":

@@ -13,7 +13,7 @@ glue:
   worker_type: G.1X            # G.1X | G.2X
   number_of_workers: 2         # mínimo 2
   timeout_minutes: 60
-  max_retries: 0
+  max_retries: 1
 
 alarms:
   notification_emails: []      # e-mails avisados quando um job ou crawler falha (confirmar a assinatura SNS)
