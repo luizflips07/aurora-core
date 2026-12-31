@@ -45,7 +45,7 @@ def connection_options(connection_name, table, watermark=None):
         if parallel:
             # o Glue acrescenta a condição de partição depois do "and"
             query += " and"
-            options["enablePartitioningForSampleQuery"] = "true"
+            options["enablePartitioningForSampleQuery"] = True  # o Glue exige booleano; texto quebra o job
         options["sampleQuery"] = query
     return options
 

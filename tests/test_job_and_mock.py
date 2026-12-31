@@ -22,7 +22,7 @@ def test_first_load_reads_whole_table():
 def test_incremental_filters_in_the_database():
     options = extract_job.connection_options("conn", TABLE, "100")
     assert options["sampleQuery"] == "select * from public.pedidos where id > '100' and"
-    assert options["enablePartitioningForSampleQuery"] == "true"
+    assert options["enablePartitioningForSampleQuery"] is True
     single = extract_job.connection_options("conn", {**TABLE, "partitions": 1}, "o'x")
     assert single["sampleQuery"] == "select * from public.pedidos where id > 'o''x'"
     assert "hashfield" not in single
