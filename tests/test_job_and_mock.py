@@ -35,6 +35,32 @@ def test_columns_default_to_string():
     assert extract_job.column_types(["id", "novo"], {"id": "bigint"}) == [("id", "bigint"), ("novo", "string")]
 
 
+def flaky(failures, message):
+    calls = []
+
+    def read():
+        calls.append(1)
+        if len(calls) <= failures:
+            raise RuntimeError(message)
+        return "ok"
+
+    return read, calls
+
+
+def test_retry_while_database_wakes_up():
+    read, calls = flaky(2, "The connection attempt failed.")
+    assert extract_job.with_retry(read, sleep=lambda _: None) == "ok"
+    assert len(calls) == 3
+
+
+@pytest.mark.parametrize("message, expected_calls", [("The connection attempt failed.", 6), ("syntax error", 1)])
+def test_retry_gives_up(message, expected_calls):
+    read, calls = flaky(99, message)
+    with pytest.raises(RuntimeError):
+        extract_job.with_retry(read, sleep=lambda _: None)
+    assert len(calls) == expected_calls
+
+
 def test_sql_split():
     schema = statements((ROOT / "mock/sql/01_schema.sql").read_text(encoding="utf-8"))
     assert any(s.startswith("CREATE OR REPLACE FUNCTION") and "RETURN NEW; END'" in s for s in schema)
