@@ -13,13 +13,14 @@ Glue Workflow (cron 02h) → Glue Job Spark (1 por tabela, JDBC paralelo na VPC)
 |---|---|---|
 | `config.yaml`, `clusters/`, `tables/` | O que extrair | você edita e abre PR |
 | `infra/pipeline/` | Connection, jobs, crawlers, workflow, buckets, KMS, IAM, alarmes | GitHub Actions |
-| `src/glue/extract_job.py` | Script genérico do job | GitHub Actions publica |
+| `src/glue/extract_job.py` | Job único, que lê os parâmetros do DynamoDB | GitHub Actions publica |
 | `.github/workflows/` | `validate.yml` (PR) e `deploy.yml` (merge) | GitHub Actions |
 | `mock/` | Aurora de teste, database, tabelas e dados | **à mão** ([mock/README.md](mock/README.md)) |
 | `infra/github_oidc/` | Roles que o GitHub assume | **à mão, uma vez** |
 
 ## Incluir uma tabela
-Crie `tables/<tabela>.yaml` e abra um PR. O formato é o mesmo do `extract_dynamodb2` (metadados para o
+Crie `tables/<tabela>.yaml` e abra um PR. O deploy grava o arquivo como item na tabela DynamoDB
+`aurora-core-tables`, que o job lê a cada execução (não edite o item à mão). O formato é o mesmo do `extract_dynamodb2` (metadados para o
 DataZone) com os campos de carga do Aurora:
 ```yaml
 source: core                   # cluster: clusters/core.yaml
@@ -82,11 +83,16 @@ Logs em CloudWatch (`/aws-glue/`). Falha de job ou crawler gera e-mail (EventBri
 assinatura). Depois do crawler: `SELECT * FROM raw_core.public_clientes WHERE dl_date = 'AAAA-MM-DD'`.
 
 ## Comportamento a conhecer
+- **Um job por cluster** (`<projeto>-<cluster>-extract`) processa todas as tabelas, até 4 ao mesmo tempo. O tamanho
+  é o maior `number_of_workers`/`worker_type` entre elas. Se uma falhar, as outras terminam e o job fica com erro.
+- **Incremental:** o último valor lido de `bookmark_keys` fica em `<projeto>-state` (DynamoDB). Apague o item da
+  tabela para recarregá-la do zero.
+- A VPC precisa de Gateway Endpoint do **DynamoDB** (sem cobrança), além do S3.
 - **Sem DELETE no incremental.** Só `load_type: full` reflete exclusões (no snapshot do dia).
 - **Alterações** geram nova linha no RAW; a deduplicação por chave é da camada seguinte.
-- **Bookmark key** precisa crescer sempre. Transação que confirma tarde com `atualizado_em` anterior ao já
-  lido é perdida; em tabela crítica, faça um `full` periódico.
-- **Reprocessar tudo:** `aws glue reset-job-bookmark --job-name aurora-core-core-clientes`.
-- O crawler só roda se **todos** os jobs do cluster terminarem com sucesso.
-- **Rede:** a VPC precisa de endpoint S3 e, sem NAT, também de Secrets Manager e Glue.
+- **Coluna do incremental** (`bookmark_keys`, uma só) precisa crescer sempre. Transação que confirma tarde com valor
+  anterior ao já lido é perdida; em tabela crítica, faça um `full` periódico.
+- **Reprocessar uma tabela:** apague o item dela em `aurora-core-state` (chave `table_key`, ex.: `core/clientes`).
+- O crawler só roda se **todas** as tabelas do cluster terminarem com sucesso.
+- **Rede:** a VPC precisa de endpoints S3 e DynamoDB e, sem NAT, também de Secrets Manager e Glue.
 - **Lake Formation:** as permissões de consulta (passo 5 do diagrama) não são criadas aqui.

@@ -66,7 +66,7 @@ def check_cluster(key, cluster, tables, session):
         e["ServiceName"].rsplit(".", 1)[-1]
         for e in ec2.describe_vpc_endpoints(Filters=[{"Name": "vpc-id", "Values": [first["VpcId"]]}])["VpcEndpoints"]
     }
-    for service in ("s3", "secretsmanager", "glue"):
+    for service in ("s3", "dynamodb", "secretsmanager", "glue"):
         if service not in services:
             warnings.append(f"{key}: VPC sem endpoint de {service}; o job precisa dele ou de um NAT Gateway")
 

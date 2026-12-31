@@ -3,16 +3,64 @@ resource "aws_glue_catalog_database" "raw" {
   name     = "${local.cfg.raw.database_prefix}${each.key}"
 }
 
-resource "aws_glue_job" "table" {
-  for_each          = local.tables
-  name              = "${local.project}-${each.value.cluster}-${each.value.stem}"
-  role_arn          = aws_iam_role.job[each.value.cluster].arn
-  glue_version      = local.cfg.glue.version
-  worker_type       = try(each.value.worker_type, local.cfg.glue.worker_type)
-  number_of_workers = try(each.value.number_of_workers, local.cfg.glue.number_of_workers)
-  timeout           = local.cfg.glue.timeout_minutes
-  max_retries       = local.cfg.glue.max_retries
-  connections       = [aws_glue_connection.this[each.value.cluster].name]
+# Parâmetros de cada tabela (gravados a partir de tables/*.yaml) e o ponto onde cada incremental parou
+resource "aws_dynamodb_table" "config" {
+  name         = "${local.project}-tables"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "table_key"
+
+  attribute {
+    name = "table_key"
+    type = "S"
+  }
+
+  point_in_time_recovery {
+    enabled = true
+  }
+}
+
+# Escrita só pelo job: o Terraform não cria itens aqui, para um apply não voltar o incremental
+resource "aws_dynamodb_table" "state" {
+  name         = "${local.project}-state"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "table_key"
+
+  attribute {
+    name = "table_key"
+    type = "S"
+  }
+
+  point_in_time_recovery {
+    enabled = true
+  }
+}
+
+resource "aws_dynamodb_table_item" "table" {
+  for_each   = local.tables
+  table_name = aws_dynamodb_table.config.name
+  hash_key   = aws_dynamodb_table.config.hash_key
+  item = jsonencode({
+    table_key = { S = each.key }
+    cluster   = { S = each.value.cluster }
+    config    = { S = jsonencode(local.table_files[each.value.stem]) }
+  })
+}
+
+# Um job genérico por cluster (a conexão e a role são por cluster). Tamanho = o maior pedido pelas tabelas
+resource "aws_glue_job" "extract" {
+  for_each     = local.clusters
+  name         = "${local.project}-${each.key}-extract"
+  role_arn     = aws_iam_role.job[each.key].arn
+  glue_version = local.cfg.glue.version
+  worker_type = contains(
+    [for t in local.tables : try(t.worker_type, local.cfg.glue.worker_type) if t.cluster == each.key], "G.2X"
+  ) ? "G.2X" : local.cfg.glue.worker_type
+  number_of_workers = max(local.cfg.glue.number_of_workers, [
+    for t in local.tables : try(t.number_of_workers, local.cfg.glue.number_of_workers) if t.cluster == each.key
+  ]...)
+  timeout     = local.cfg.glue.timeout_minutes
+  max_retries = local.cfg.glue.max_retries
+  connections = [aws_glue_connection.this[each.key].name]
 
   command {
     name            = "glueetl"
@@ -20,28 +68,25 @@ resource "aws_glue_job" "table" {
     script_location = "s3://${aws_s3_object.script.bucket}/${aws_s3_object.script.key}"
   }
 
-  # duas execuções simultâneas disputariam o mesmo bookmark
+  # duas execuções simultâneas leriam o mesmo ponto do incremental e duplicariam linhas
   execution_property {
     max_concurrent_runs = 1
   }
 
   default_arguments = {
-    "--job-bookmark-option"              = each.value.load_type == "incremental" ? "job-bookmark-enable" : "job-bookmark-disable"
+    "--job-bookmark-option"              = "job-bookmark-disable"
     "--TempDir"                          = "s3://${local.assets_bucket}/tmp/"
     "--enable-metrics"                   = "true"
     "--enable-continuous-cloudwatch-log" = "true"
-    "--connection_name"                  = aws_glue_connection.this[each.value.cluster].name
-    "--source_schema"                    = each.value.schema
-    "--source_table"                     = each.value.table
-    "--load_type"                        = each.value.load_type
-    "--bookmark_keys"                    = jsonencode(try(each.value.bookmark_keys, []))
-    "--partition_column"                 = try(each.value.partition_column, "none")
-    "--partitions"                       = tostring(try(each.value.partitions, 1))
-    "--columns"                          = jsonencode({ for c in each.value.columns : c.name => try(c.type, "string") })
-    "--target_path"                      = "s3://${local.raw_bucket}/${local.table_prefix[each.key]}/"
+    "--connection_name"                  = aws_glue_connection.this[each.key].name
+    "--cluster"                          = each.key
+    "--config_table"                     = aws_dynamodb_table.config.name
+    "--state_table"                      = aws_dynamodb_table.state.name
+    "--target_root"                      = "s3://${local.raw_bucket}/${local.cfg.raw.prefix}"
+    "--region"                           = local.region
   }
 
-  depends_on = [aws_iam_role_policy.job]
+  depends_on = [aws_iam_role_policy.job, aws_dynamodb_table_item.table]
 }
 
 resource "aws_glue_crawler" "schema" {
@@ -86,11 +131,8 @@ resource "aws_glue_trigger" "start" {
   schedule          = try(each.value.schedule, "") != "" ? each.value.schedule : null
   start_on_creation = try(each.value.schedule, "") != "" ? true : null
 
-  dynamic "actions" {
-    for_each = [for k, t in local.tables : k if t.cluster == each.key]
-    content {
-      job_name = aws_glue_job.table[actions.value].name
-    }
+  actions {
+    job_name = aws_glue_job.extract[each.key].name
   }
 }
 
@@ -102,13 +144,9 @@ resource "aws_glue_trigger" "crawl" {
   start_on_creation = true
 
   predicate {
-    logical = "AND"
-    dynamic "conditions" {
-      for_each = [for k, t in local.tables : k if t.cluster == each.key]
-      content {
-        job_name = aws_glue_job.table[conditions.value].name
-        state    = "SUCCEEDED"
-      }
+    conditions {
+      job_name = aws_glue_job.extract[each.key].name
+      state    = "SUCCEEDED"
     }
   }
 
