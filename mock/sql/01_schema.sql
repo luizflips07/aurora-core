@@ -22,5 +22,11 @@ CREATE TABLE IF NOT EXISTS public.pedidos (
   valor_total numeric(12,2) NOT NULL,
   criado_em   timestamp NOT NULL DEFAULT clock_timestamp()
 );
+CREATE TABLE IF NOT EXISTS public.faturamento (
+  fatura_id    bigint PRIMARY KEY,
+  cliente_id   bigint NOT NULL REFERENCES public.clientes (id),
+  valor        numeric(12,2) NOT NULL,
+  data_emissao timestamp NOT NULL DEFAULT clock_timestamp()
+);
 CREATE OR REPLACE FUNCTION public.set_atualizado_em() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN NEW.atualizado_em := clock_timestamp(); RETURN NEW; END';
 CREATE OR REPLACE TRIGGER clientes_atualizado_em BEFORE UPDATE ON public.clientes FOR EACH ROW EXECUTE FUNCTION public.set_atualizado_em();

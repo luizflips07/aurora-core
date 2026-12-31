@@ -13,7 +13,7 @@ terraform -chdir=mock/terraform init
 ```powershell
 terraform -chdir=mock/terraform apply
 ```
-Cria o database (se faltar), as tabelas `clientes`, `produtos`, `pedidos` e os dados (500 / 100 / 100.000),
+Cria o database (se faltar), as tabelas `clientes`, `produtos`, `pedidos`, `faturamento` e os dados (500 / 100 / 100.000 / 1.000),
 pela RDS Data API — não precisa de acesso à VPC:
 ```powershell
 pip install -r requirements-dev.txt
@@ -21,7 +21,7 @@ pip install -r requirements-dev.txt
 ```powershell
 python mock/load_data.py
 ```
-Para testar a carga incremental (altera 10 clientes e 5 produtos, inclui 50 pedidos):
+Para testar a carga incremental (altera 10 clientes e 5 produtos, inclui 50 pedidos e 20 faturas):
 ```powershell
 python mock/load_data.py --changes
 ```

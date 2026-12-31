@@ -66,7 +66,7 @@ def main():
             result = execute(data, params, sql, database)
             print(f"{name}: {sql.splitlines()[0][:70]}  ({result.get('numberOfRecordsUpdated', 0)} linhas)")
 
-    for table in ("clientes", "produtos", "pedidos"):
+    for table in ("clientes", "produtos", "pedidos", "faturamento"):
         count = execute(data, params, f"SELECT count(*) FROM public.{table}", database)
         print(f"public.{table}: {count['records'][0][0]['longValue']}")
 

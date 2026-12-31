@@ -13,3 +13,8 @@ INSERT INTO public.pedidos (id, cliente_id, produto_id, quantidade, valor_total)
 SELECT n, 1 + n % 500, 1 + n % 100, 1 + n % 5, (1 + n % 5) * (11 + n % 100)
 FROM generate_series(1, 100000) AS n
 ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.faturamento (fatura_id, cliente_id, valor)
+SELECT n, 1 + n % 500, 50 + n % 200
+FROM generate_series(1, 1000) AS n
+ON CONFLICT (fatura_id) DO NOTHING;

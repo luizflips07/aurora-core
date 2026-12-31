@@ -30,8 +30,8 @@ def test_run_date_uses_brasilia():
 
 def test_sql_split_and_mock_covers_tables():
     schema = statements((ROOT / "mock/sql/01_schema.sql").read_text(encoding="utf-8"))
-    assert len(schema) == 5
-    assert "RETURN NEW; END'" in schema[3]
+    assert len(schema) == 6
+    assert "RETURN NEW; END'" in schema[4]
     ddl = "\n".join(schema)
     for table in load_tables().values():
         assert f"{table['schema']}.{table['table_name']}" in ddl

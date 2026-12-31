@@ -1,0 +1,25 @@
+source: core
+schema: public
+table_name: faturamento
+glue_table: public_faturamento
+
+# Publicado no catálogo do DataZone
+metadata:
+  description: "Faturas emitidas para os clientes, com valor e data de emissão"
+  owner: squad-dados
+  domain: financeiro
+  classification: confidential
+  update_frequency: diaria
+
+# --- Carga ---
+load_type: incremental
+bookmark_keys: [fatura_id]     # faturamento só recebe inclusões: a PK sequencial basta
+partition_column: fatura_id
+partitions: 2
+
+keys: [fatura_id]
+columns:
+  - { name: fatura_id,    type: bigint,          description: "Identificador único da fatura emitida para o cliente", personal_data: false }
+  - { name: cliente_id,   type: bigint,          description: "Identificador do cliente para quem a fatura foi emitida", personal_data: true }
+  - { name: valor,        type: "decimal(12,2)", description: "Valor total da fatura, com duas casas decimais", personal_data: false }
+  - { name: data_emissao, type: timestamp,       description: "Data e hora em que a fatura foi emitida", personal_data: false }
