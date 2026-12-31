@@ -363,6 +363,11 @@ data "aws_iam_policy_document" "write" {
 # Política à parte: a principal do deploy já está perto do limite de 6144 caracteres do IAM
 data "aws_iam_policy_document" "write_dynamo" {
   statement {
+    sid       = "RunWorkflow"
+    actions   = ["glue:StartWorkflowRun", "glue:GetWorkflowRun"]
+    resources = ["${local.arn}:glue:${local.here}:workflow/${local.project}-*"]
+  }
+  statement {
     sid = "DynamoWrite"
     actions = [
       "dynamodb:CreateTable", "dynamodb:UpdateTable", "dynamodb:DeleteTable", "dynamodb:UpdateContinuousBackups",

@@ -1,10 +1,10 @@
 name: deploy
 
-# Merge na main -> terraform apply. O mock/ não dispara nada: é executado só à mão.
+# Merge na main -> terraform apply -> carga (Glue Workflow), sem aprovações. O mock/ não dispara nada: é executado só à mão.
 on:
   push:
     branches: [main]
-    paths: ["config.yaml", "clusters/**", "tables/**", "src/**", "infra/pipeline/**"]
+    paths: ["config.yaml", "clusters/**", "tables/**", "src/**", "infra/pipeline/**", "scripts/run_workflow.py", ".github/workflows/deploy.yml"]
   workflow_dispatch: {}
 
 # OIDC: sem chaves de acesso de longa duração
@@ -29,7 +29,7 @@ jobs:
   apply:
     needs: test
     runs-on: ubuntu-latest
-    environment: aws-prod        # aprovação manual configurada no environment
+    environment: aws-prod        # só a main; a role de deploy confia neste environment
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -47,3 +47,22 @@ jobs:
       - run: terraform -chdir=infra/pipeline apply -auto-approve -input=false
         env:
           TF_VAR_notification_emails: ${{ secrets.ALARM_EMAILS }}
+
+  # Roda o Glue Workflow (extração + crawler) e falha o deploy se a carga falhar
+  run:
+    needs: apply
+    runs-on: ubuntu-latest
+    environment: aws-prod
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pyyaml boto3
+      - id: cfg
+        run: python -c "import yaml; c=yaml.safe_load(open('config.yaml', encoding='utf-8')); print(f\"region={c['region']}\")" >> "$GITHUB_OUTPUT"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ steps.cfg.outputs.region }}
+      - run: python scripts/run_workflow.py
