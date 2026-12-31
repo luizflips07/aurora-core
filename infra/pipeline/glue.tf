@@ -37,6 +37,7 @@ resource "aws_glue_job" "table" {
     "--bookmark_keys"                    = jsonencode(try(each.value.bookmark_keys, []))
     "--partition_column"                 = try(each.value.partition_column, "none")
     "--partitions"                       = tostring(try(each.value.partitions, 1))
+    "--columns"                          = jsonencode({ for c in each.value.columns : c.name => try(c.type, "string") })
     "--target_path"                      = "s3://${local.raw_bucket}/${local.table_prefix[each.key]}/"
   }
 

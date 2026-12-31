@@ -5,7 +5,7 @@ region: us-east-1
 
 raw:
   bucket: "aurora-core-raw-022056094267-us-east-1"   # vazio = <project>-raw-<id da conta>
-  prefix: aurora               # s3://<bucket>/aurora/<cluster>/<schema>/<tabela>/dt=AAAA-MM-DD/
+  prefix: aurora               # s3://<bucket>/aurora/<cluster>/<schema>/<tabela>/dl_year=/dl_month=/dl_date=/
   database_prefix: raw_        # banco do Glue Data Catalog: raw_<cluster>
 
 glue:

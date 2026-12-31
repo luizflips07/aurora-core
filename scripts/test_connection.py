@@ -9,36 +9,20 @@ import boto3
 
 from common import load_clusters, load_config, load_tables
 
-# tipo no PostgreSQL -> tipo no catálogo Glue; os demais não são conferidos
-GLUE_TYPES = {
-    "bigint": "bigint", "integer": "int", "smallint": "smallint", "boolean": "boolean", "date": "date",
-    "text": "string", "character": "string", "character varying": "string", "uuid": "string",
-    "timestamp without time zone": "timestamp", "timestamp with time zone": "timestamp",
-    "double precision": "double", "real": "float",
-}
-
 SQL_COLUMNS = (
-    "SELECT column_name, data_type, numeric_precision, numeric_scale FROM information_schema.columns "
+    "SELECT column_name FROM information_schema.columns "
     "WHERE table_schema = :schema AND table_name = :table"
 )
 
 
-def glue_type(data_type, precision=None, scale=None):
-    if data_type == "numeric" and precision is not None:
-        return f"decimal({precision},{scale})"
-    return GLUE_TYPES.get(data_type)
-
-
 def column_errors(table, columns):
-    """Diferenças entre `columns` do YAML e o banco. `columns` = {nome: tipo Glue ou None}."""
-    declared = {c["name"]: c["type"] for c in table["columns"]}
+    """Diferenças entre os nomes em `columns` do YAML e os do banco."""
+    declared = {c["name"] for c in table["columns"]}
     errors = []
-    if missing := sorted(declared.keys() - columns.keys()):
+    if missing := sorted(declared - set(columns)):
         errors.append(f"colunas inexistentes no banco: {', '.join(missing)}")
-    if extra := sorted(columns.keys() - declared.keys()):
+    if extra := sorted(set(columns) - declared):
         errors.append(f"colunas do banco sem metadados: {', '.join(extra)}")
-    errors += [f"coluna {n}: tipo {t} no arquivo, {columns[n]} no banco"
-               for n, t in declared.items() if columns.get(n) and columns[n] != t]
     return errors
 
 
@@ -84,12 +68,10 @@ def check_cluster(key, cluster, tables, session):
             parameters=[{"name": "schema", "value": {"stringValue": table["schema"]}},
                         {"name": "table", "value": {"stringValue": table["table_name"]}}],
         )
-        columns = {
-            row[0]["stringValue"]: glue_type(row[1]["stringValue"], row[2].get("longValue"), row[3].get("longValue"))
-            for row in result["records"]
-        }
+        columns = [row[0]["stringValue"] for row in result["records"]]
         if not columns:
-            errors.append(f"tables/{name}.yaml: tabela {table['schema']}.{table['table_name']} não encontrada")
+            warnings.append(f"tables/{name}.yaml: tabela {table['schema']}.{table['table_name']} "
+                            "não encontrada; conferência ignorada")
         else:
             errors += [f"tables/{name}.yaml: {e}" for e in column_errors(table, columns)]
     return errors, warnings

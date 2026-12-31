@@ -19,7 +19,7 @@ partitions: 2
 
 keys: [fatura_id]
 columns:
-  - { name: fatura_id,    type: bigint,          description: "Identificador único da fatura emitida para o cliente", personal_data: false }
-  - { name: cliente_id,   type: bigint,          description: "Identificador do cliente para quem a fatura foi emitida", personal_data: true }
-  - { name: valor,        type: "decimal(12,2)", description: "Valor total da fatura, com duas casas decimais", personal_data: false }
-  - { name: data_emissao, type: timestamp,       description: "Data e hora em que a fatura foi emitida", personal_data: false }
+  - { name: fatura_id,    type: string, description: "Identificador único da fatura emitida para o cliente", personal_data: false }
+  - { name: cliente_id,   type: string, description: "Identificador do cliente para quem a fatura foi emitida", personal_data: true }
+  - { name: valor,        type: string, description: "Valor total da fatura, com duas casas decimais", personal_data: false }
+  - { name: data_emissao, type: string, description: "Data e hora em que a fatura foi emitida", personal_data: false }

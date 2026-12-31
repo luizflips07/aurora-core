@@ -1,8 +1,10 @@
 """Glue Job genérico: lê uma tabela do Aurora PostgreSQL (JDBC, em paralelo) e grava Parquet no RAW.
 
-Um job por arquivo de tables/<cluster>/. O Terraform passa o YAML como argumentos do job.
-  incremental: job bookmark sobre `bookmark_keys`; só linhas novas/alteradas, acrescentadas em dt=<hoje>
-  full:        tabela inteira; substitui o conteúdo de dt=<hoje>
+Um job por arquivo de tables/. O Terraform passa o YAML como argumentos do job.
+  incremental: job bookmark sobre `bookmark_keys`; só linhas novas/alteradas, acrescentadas na partição de hoje
+  full:        tabela inteira; substitui o conteúdo da partição de hoje
+As colunas saem como string, salvo `type` diferente no YAML. Partições (string): dl_year, dl_month, dl_date
+com a data da inserção no lake.
 """
 import json
 import sys
@@ -10,15 +12,21 @@ from datetime import datetime, timedelta, timezone
 
 REQUIRED_ARGS = [
     "JOB_NAME", "connection_name", "source_schema", "source_table", "load_type",
-    "bookmark_keys", "partition_column", "partitions", "target_path",
+    "bookmark_keys", "partition_column", "partitions", "target_path", "columns",
 ]
 # Brasil não tem horário de verão desde 2019: deslocamento fixo dispensa base de fusos
 BRT = timezone(timedelta(hours=-3))
 
 
-def run_date(now=None):
-    """Data da partição dt= no horário de Brasília."""
-    return (now or datetime.now(timezone.utc)).astimezone(BRT).strftime("%Y-%m-%d")
+def partition_path(now=None):
+    """Caminho das partições com a data da inserção no lake, no horário de Brasília."""
+    day = (now or datetime.now(timezone.utc)).astimezone(BRT)
+    return f"dl_year={day:%Y}/dl_month={day:%m}/dl_date={day:%Y-%m-%d}"
+
+
+def column_types(names, declared):
+    """Tipo de saída de cada coluna lida: o do YAML, ou string (inclusive coluna que o YAML não cita)."""
+    return [(name, declared.get(name, "string")) for name in names]
 
 
 def connection_options(args):
@@ -58,10 +66,12 @@ def main(argv):
         read["transformation_ctx"] = "source"  # sem isto o bookmark não é registrado
     frame = glue.create_dynamic_frame.from_options(**read).toDF()
 
-    target = f'{args["target_path"].rstrip("/")}/dt={run_date()}/'
+    target = f'{args["target_path"].rstrip("/")}/{partition_path()}/'
     if frame.rdd.isEmpty() and args["load_type"] == "incremental":
         print(f"sem linhas novas; nada gravado em {target}")
     else:
+        declared = json.loads(args["columns"])
+        frame = frame.select([frame[f"`{n}`"].cast(t).alias(n) for n, t in column_types(frame.columns, declared)])
         frame.write.mode(write_mode(args["load_type"])).parquet(target)
         print(f"gravado em {target}")
 
