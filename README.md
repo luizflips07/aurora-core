@@ -5,7 +5,7 @@ YAML, o PR valida e o merge aplica.
 
 ```
 Glue Workflow (cron 02h) → Glue Job Spark (1 por tabela, JDBC paralelo na VPC)
-  → s3://<bucket>/aurora/core/public/clientes/dt=AAAA-MM-DD/*.parquet
+  → s3://<bucket>/aurora/core/public/clientes/dl_year=AAAA/dl_month=MM/dl_date=AAAA-MM-DD/*.parquet
   → Glue Crawler → raw_core.public_clientes → Athena
 ```
 
@@ -37,9 +37,9 @@ bookmark_keys: [atualizado_em] # obrigatório no incremental
 partition_column: id           # leitura paralela
 partitions: 4
 keys: [id]
-columns:                       # todas as colunas da tabela
-  - { name: id, type: bigint, description: "Identificador único do cliente", personal_data: true }
-  - { name: atualizado_em, type: timestamp, description: "Data e hora da última alteração", personal_data: false }
+columns:                       # todas as colunas; type é opcional (padrão string)
+  - { name: id, type: string, description: "Identificador único do cliente", personal_data: true }
+  - { name: atualizado_em, type: string, description: "Data e hora da última alteração", personal_data: false }
 ```
 Outro cluster: `clusters/<nome>.yaml` e `source: <nome>` nos arquivos das tabelas. O cluster precisa existir;
 subnet, secret e security group são descobertos a partir dele (ou informados no YAML).
@@ -79,7 +79,7 @@ terraform -chdir=infra/github_oidc apply -var="github_repository=<dono>/<repo>" 
 aws glue start-workflow-run --name aurora-core-core --region us-east-1
 ```
 Logs em CloudWatch (`/aws-glue/`). Falha de job ou crawler gera e-mail (EventBridge → SNS; confirme a
-assinatura). Depois do crawler: `SELECT * FROM raw_core.public_clientes WHERE dt = '...'`.
+assinatura). Depois do crawler: `SELECT * FROM raw_core.public_clientes WHERE dl_date = 'AAAA-MM-DD'`.
 
 ## Comportamento a conhecer
 - **Sem DELETE no incremental.** Só `load_type: full` reflete exclusões (no snapshot do dia).

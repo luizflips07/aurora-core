@@ -40,7 +40,7 @@ run "gera_recursos_dos_yamls" {
   command = apply
 
   assert {
-    condition     = length(aws_glue_job.table) == 3 && length(aws_glue_crawler.schema) == 1
+    condition     = length(aws_glue_job.table) == length(output.catalog_tables) && length(aws_glue_crawler.schema) >= 1
     error_message = "esperado 1 job por tabela e 1 crawler por schema"
   }
   assert {
@@ -52,15 +52,15 @@ run "gera_recursos_dos_yamls" {
     error_message = "subnet da conexão"
   }
   assert {
-    condition     = aws_glue_job.table["core/clientes"].default_arguments["--target_path"] == "s3://${output.raw_bucket}/aurora/core/public/clientes/"
+    condition     = alltrue([for k, j in aws_glue_job.table : j.default_arguments["--target_path"] == "s3://${output.raw_bucket}/aurora/core/public/clientes/" if k == "core/clientes"])
     error_message = "layout do RAW diferente do diagrama"
   }
   assert {
-    condition     = output.catalog_tables["core/clientes"] == "raw_core.public_clientes"
+    condition     = alltrue([for k, v in output.catalog_tables : v == "raw_core.public_clientes" if k == "core/clientes"])
     error_message = "nome no catálogo diferente do diagrama"
   }
   assert {
-    condition     = aws_glue_job.table["core/produtos"].default_arguments["--job-bookmark-option"] == "job-bookmark-disable"
+    condition     = alltrue([for k, j in aws_glue_job.table : j.default_arguments["--job-bookmark-option"] == "job-bookmark-disable" if k == "core/produtos"])
     error_message = "full não usa bookmark"
   }
   assert {

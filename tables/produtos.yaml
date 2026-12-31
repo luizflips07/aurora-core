@@ -18,8 +18,8 @@ partitions: 2
 
 keys: [id]
 columns:
-  - { name: id,        type: bigint,          description: "Identificador único do produto no catálogo de produtos", personal_data: false }
-  - { name: nome,      type: string,          description: "Nome comercial do produto, como é apresentado na venda", personal_data: false }
-  - { name: categoria, type: string,          description: "Categoria comercial em que o produto está classificado", personal_data: false }
-  - { name: preco,     type: "decimal(12,2)", description: "Preço unitário de venda do produto, com duas casas decimais", personal_data: false }
-  - { name: ativo,     type: boolean,         description: "Indica se o produto está disponível para venda no momento", personal_data: false }
+  - { name: id,        type: string, description: "Identificador único do produto no catálogo de produtos", personal_data: false }
+  - { name: nome,      type: string, description: "Nome comercial do produto, como é apresentado na venda", personal_data: false }
+  - { name: categoria, type: string, description: "Categoria comercial em que o produto está classificado", personal_data: false }
+  - { name: preco,     type: string, description: "Preço unitário de venda do produto, com duas casas decimais", personal_data: false }
+  - { name: ativo,     type: string, description: "Indica se o produto está disponível para venda no momento", personal_data: false }

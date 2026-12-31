@@ -21,9 +21,9 @@ number_of_workers: 3
 
 keys: [id]
 columns:
-  - { name: id,          type: bigint,          description: "Identificador único do pedido no sistema de origem", personal_data: false }
-  - { name: cliente_id,  type: bigint,          description: "Identificador do cliente que fez o pedido", personal_data: true }
-  - { name: produto_id,  type: bigint,          description: "Identificador do produto incluído no pedido", personal_data: false }
-  - { name: quantidade,  type: int,             description: "Quantidade de unidades do produto no pedido", personal_data: false }
-  - { name: valor_total, type: "decimal(12,2)", description: "Valor total do pedido, com duas casas decimais", personal_data: false }
-  - { name: criado_em,   type: timestamp,       description: "Data e hora em que o pedido foi registrado", personal_data: false }
+  - { name: id,          type: string, description: "Identificador único do pedido no sistema de origem", personal_data: false }
+  - { name: cliente_id,  type: string, description: "Identificador do cliente que fez o pedido", personal_data: true }
+  - { name: produto_id,  type: string, description: "Identificador do produto incluído no pedido", personal_data: false }
+  - { name: quantidade,  type: string, description: "Quantidade de unidades do produto no pedido", personal_data: false }
+  - { name: valor_total, type: string, description: "Valor total do pedido, com duas casas decimais", personal_data: false }
+  - { name: criado_em,   type: string, description: "Data e hora em que o pedido foi registrado", personal_data: false }

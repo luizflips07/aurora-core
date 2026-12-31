@@ -20,10 +20,10 @@ partitions: 4                  # nº de leituras simultâneas no banco
 
 keys: [id]                     # chave primária
 columns:
-  - { name: id,            type: bigint,    description: "Identificador único do cliente no sistema de origem", personal_data: true }
-  - { name: nome,          type: string,    description: "Nome completo do cliente, conforme informado no cadastro", personal_data: true }
-  - { name: email,         type: string,    description: "Endereço de e-mail usado para contato com o cliente", personal_data: true }
-  - { name: uf,            type: string,    description: "Sigla da unidade federativa do endereço do cliente", personal_data: true }
-  - { name: ativo,         type: boolean,   description: "Indica se o cadastro do cliente está ativo no momento", personal_data: false }
-  - { name: criado_em,     type: timestamp, description: "Data e hora de criação do cadastro do cliente", personal_data: false }
-  - { name: atualizado_em, type: timestamp, description: "Data e hora da última alteração do cadastro do cliente", personal_data: false }
+  - { name: id,            type: string, description: "Identificador único do cliente no sistema de origem", personal_data: true }
+  - { name: nome,          type: string, description: "Nome completo do cliente, conforme informado no cadastro", personal_data: true }
+  - { name: email,         type: string, description: "Endereço de e-mail usado para contato com o cliente", personal_data: true }
+  - { name: uf,            type: string, description: "Sigla da unidade federativa do endereço do cliente", personal_data: true }
+  - { name: ativo,         type: string, description: "Indica se o cadastro do cliente está ativo no momento", personal_data: false }
+  - { name: criado_em,     type: string, description: "Data e hora de criação do cadastro do cliente", personal_data: false }
+  - { name: atualizado_em, type: string, description: "Data e hora da última alteração do cadastro do cliente", personal_data: false }

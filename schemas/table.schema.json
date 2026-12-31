@@ -32,7 +32,7 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["name", "type", "description", "personal_data"],
+        "required": ["name", "description", "personal_data"],
         "additionalProperties": false,
         "properties": {
           "name": { "type": "string", "pattern": "^[a-z_][a-z0-9_]*$" },
