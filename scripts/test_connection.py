@@ -4,6 +4,7 @@ O banco fica em subnet privada, inalcançável pelo runner do GitHub; por isso a
 colunas usa a RDS Data API. Sem ela no cluster, o script avisa e confere só a infraestrutura.
 """
 import sys
+import time
 
 import boto3
 
@@ -24,6 +25,17 @@ def column_errors(table, columns):
     if extra := sorted(set(columns) - declared):
         errors.append(f"colunas do banco sem metadados: {', '.join(extra)}")
     return errors
+
+
+def execute(data, attempts=30, sleep=time.sleep, **params):
+    """Espera o cluster com auto-pause acordar antes de desistir."""
+    for attempt in range(attempts):
+        try:
+            return data.execute_statement(**params)
+        except data.exceptions.DatabaseResumingException:
+            if attempt == attempts - 1:
+                raise
+            sleep(5)
 
 
 def check_cluster(key, cluster, tables, session):
@@ -63,7 +75,8 @@ def check_cluster(key, cluster, tables, session):
         return errors, warnings
     data = session.client("rds-data")
     for name, table in tables.items():
-        result = data.execute_statement(
+        result = execute(
+            data,
             resourceArn=info["DBClusterArn"], secretArn=secret, database=cluster["database"], sql=SQL_COLUMNS,
             parameters=[{"name": "schema", "value": {"stringValue": table["schema"]}},
                         {"name": "table", "value": {"stringValue": table["table_name"]}}],
