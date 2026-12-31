@@ -1,5 +1,6 @@
 # Exceções justificadas do Checkov para infra/pipeline
 skip-check:
+  - CKV_AWS_119  # DynamoDB com chave da AWS: guarda parâmetros de carga e o último id/data lido
   - CKV_AWS_144  # replicação entre regiões: fora do escopo do RAW
   - CKV2_AWS_62  # notificação de eventos S3: não usada
   - CKV_AWS_18   # log de acesso S3: habilitar na conta real se exigido

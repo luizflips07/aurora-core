@@ -40,8 +40,12 @@ run "gera_recursos_dos_yamls" {
   command = apply
 
   assert {
-    condition     = length(aws_glue_job.table) == length(output.catalog_tables) && length(aws_glue_crawler.schema) >= 1
-    error_message = "esperado 1 job por tabela e 1 crawler por schema"
+    condition     = length(aws_glue_job.extract) == 1 && length(aws_dynamodb_table_item.table) == length(output.catalog_tables)
+    error_message = "esperado 1 job por cluster e 1 item de configuração por tabela"
+  }
+  assert {
+    condition     = aws_glue_job.extract["core"].default_arguments["--target_root"] == "s3://${output.raw_bucket}/aurora"
+    error_message = "layout do RAW diferente do diagrama"
   }
   assert {
     condition     = aws_glue_connection.this["core"].connection_properties.JDBC_CONNECTION_URL == "jdbc:postgresql://reader.example:5432/core"
@@ -52,16 +56,12 @@ run "gera_recursos_dos_yamls" {
     error_message = "subnet da conexão"
   }
   assert {
-    condition     = alltrue([for k, j in aws_glue_job.table : j.default_arguments["--target_path"] == "s3://${output.raw_bucket}/aurora/core/public/clientes/" if k == "core/clientes"])
-    error_message = "layout do RAW diferente do diagrama"
-  }
-  assert {
     condition     = alltrue([for k, v in output.catalog_tables : v == "raw_core.public_clientes" if k == "core/clientes"])
     error_message = "nome no catálogo diferente do diagrama"
   }
   assert {
-    condition     = alltrue([for k, j in aws_glue_job.table : j.default_arguments["--job-bookmark-option"] == "job-bookmark-disable" if k == "core/produtos"])
-    error_message = "full não usa bookmark"
+    condition     = aws_glue_job.extract["core"].execution_property[0].max_concurrent_runs == 1
+    error_message = "o controle do incremental exige uma execução por vez"
   }
   assert {
     condition     = aws_glue_trigger.start["core"].type == "SCHEDULED"

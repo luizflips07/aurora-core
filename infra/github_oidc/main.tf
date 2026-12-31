@@ -133,6 +133,11 @@ data "aws_iam_policy_document" "boundary" {
     }
   }
   statement {
+    sid       = "Dynamo"
+    actions   = ["dynamodb:Scan", "dynamodb:GetItem", "dynamodb:PutItem"]
+    resources = ["${local.arn}:dynamodb:${local.here}:table/${local.project}-*"]
+  }
+  statement {
     sid       = "Secrets"
     actions   = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
     resources = ["${local.arn}:secretsmanager:${local.here}:secret:*"]
@@ -185,6 +190,11 @@ data "aws_iam_policy_document" "read" {
     sid       = "StateRead"
     actions   = ["s3:ListBucket", "s3:GetObject"]
     resources = ["${local.arn}:s3:::${var.state_bucket}", "${local.arn}:s3:::${var.state_bucket}/${local.state_key}"]
+  }
+  statement {
+    sid       = "DynamoRead"
+    actions   = ["dynamodb:Describe*", "dynamodb:ListTagsOfResource", "dynamodb:GetItem"]
+    resources = ["${local.arn}:dynamodb:${local.here}:table/${local.project}-*"]
   }
   statement {
     sid = "Describe"
@@ -348,6 +358,29 @@ data "aws_iam_policy_document" "write" {
       "${local.arn}:events:${local.here}:rule/${local.project}-*",
     ]
   }
+}
+
+# Política à parte: a principal do deploy já está perto do limite de 6144 caracteres do IAM
+data "aws_iam_policy_document" "write_dynamo" {
+  statement {
+    sid = "DynamoWrite"
+    actions = [
+      "dynamodb:CreateTable", "dynamodb:UpdateTable", "dynamodb:DeleteTable", "dynamodb:UpdateContinuousBackups",
+      "dynamodb:TagResource", "dynamodb:UntagResource", "dynamodb:PutItem", "dynamodb:UpdateItem",
+      "dynamodb:DeleteItem",
+    ]
+    resources = ["${local.arn}:dynamodb:${local.here}:table/${local.project}-*"]
+  }
+}
+
+resource "aws_iam_policy" "write_dynamo" {
+  name   = "gha-${local.project}-deploy-dynamodb"
+  policy = data.aws_iam_policy_document.write_dynamo.json
+}
+
+resource "aws_iam_role_policy_attachment" "write_dynamo" {
+  role       = aws_iam_role.this["deploy"].name
+  policy_arn = aws_iam_policy.write_dynamo.arn
 }
 
 data "aws_iam_policy_document" "role" {

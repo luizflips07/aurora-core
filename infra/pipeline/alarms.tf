@@ -53,7 +53,7 @@ locals {
   failures = {
     jobs = {
       detail_type = "Glue Job State Change"
-      detail      = { jobName = [for j in aws_glue_job.table : j.name], state = ["FAILED", "TIMEOUT", "ERROR"] }
+      detail      = { jobName = [for j in aws_glue_job.extract : j.name], state = ["FAILED", "TIMEOUT", "ERROR"] }
     }
     crawlers = {
       detail_type = "Glue Crawler State Change"
@@ -87,7 +87,7 @@ output "workflows" {
 }
 
 output "jobs" {
-  value = { for k, j in aws_glue_job.table : k => j.name }
+  value = { for k, j in aws_glue_job.extract : k => j.name }
 }
 
 output "catalog_tables" {

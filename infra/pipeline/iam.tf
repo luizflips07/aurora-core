@@ -55,6 +55,16 @@ data "aws_iam_policy_document" "job" {
     resources = [local.connection[each.key].secret]
   }
   statement {
+    sid       = "TableConfig"
+    actions   = ["dynamodb:Scan"]
+    resources = [aws_dynamodb_table.config.arn]
+  }
+  statement {
+    sid       = "IncrementalState"
+    actions   = ["dynamodb:GetItem", "dynamodb:PutItem"]
+    resources = [aws_dynamodb_table.state.arn]
+  }
+  statement {
     sid     = "GlueConnectionAndBookmark"
     actions = ["glue:GetConnection", "glue:GetJob", "glue:GetJobRun", "glue:GetJobBookmark"]
     resources = [
