@@ -42,7 +42,7 @@ jobs:
           framework: terraform
           config_file: .checkov.yaml
 
-  # Teste de conexão + terraform plan. Pede aprovação (environment aws-plan): roda código do PR com credenciais.
+  # Teste de conexão + terraform plan, só para branches deste repositório (fork não recebe credenciais).
   plan:
     needs: [checks, terraform]
     if: vars.TFSTATE_BUCKET != '' && github.event.pull_request.head.repo.full_name == github.repository

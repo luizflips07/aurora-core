@@ -14,9 +14,9 @@ function Invoke-Gh {
     if ($LASTEXITCODE -ne 0) { throw "falhou: gh $($args[0]) $($args[1])" }
 }
 
-$me = (& gh api user | ConvertFrom-Json).id
+# sem revisores: o merge do PR libera o fluxo inteiro
 foreach ($name in "aws-plan", "aws-prod") {
-    $body = @{ reviewers = @(@{ type = "User"; id = $me }) }
+    $body = @{ reviewers = @() }
     if ($name -eq "aws-prod") { $body.deployment_branch_policy = @{ protected_branches = $false; custom_branch_policies = $true } }
     # arquivo ASCII: o pipe do PowerShell 5.1 pode acrescentar BOM e o GitHub recusa o JSON
     $json = New-TemporaryFile

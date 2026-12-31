@@ -67,13 +67,14 @@ terraform -chdir=infra/github_oidc apply -var="github_repository=<dono>/<repo>" 
 ```powershell
 ./scripts/setup_github.ps1 -Repo "<dono>/<repo>" -StateBucket "<BUCKET_STATE>" -PlanRoleArn "<plan_role_arn>" -DeployRoleArn "<deploy_role_arn>" -AlarmEmails "<email>"
 ```
-5. *Actions → deploy → Run workflow* e aprovar o environment `aws-prod`.
+5. *Actions → deploy → Run workflow*. Os environments não pedem aprovação; `aws-prod` aceita só a `main`.
 
 ## Workflows
-- **validate** (PR): schema JSON, lint, testes, `terraform validate`/`test`, Checkov. Depois, com aprovação
-  (`aws-plan`), teste de conexão e `terraform plan`. O teste confere cluster, secret, IPs e endpoints; as
+- **validate** (PR): schema JSON, lint, testes, `terraform validate`/`test`, Checkov. Depois,
+  teste de conexão e `terraform plan`. O teste confere cluster, secret, IPs e endpoints; as
   tabelas, colunas e tipos só são conferidos se o cluster tiver a **Data API** ligada.
-- **deploy** (merge na `main`): testes e `terraform apply`, com aprovação (`aws-prod`).
+- **deploy** (merge na `main`): testes, `terraform apply` e execução do Glue Workflow, sem aprovações. O merge do PR
+  é a única liberação: o que entra na `main` vai para a AWS e roda.
 
 ## Executar e acompanhar
 ```powershell

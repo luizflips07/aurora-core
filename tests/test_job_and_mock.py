@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 import extract_job
 import pytest
+import run_workflow
 from common import ROOT, load_tables
 from load_data import statements
 
@@ -135,3 +136,12 @@ def test_mock_table(key):
         return
     for column in table["columns"]:
         assert re.search(rf"^\s*{column['name']}\s", block.group(1), re.M), column["name"]
+
+
+def test_workflow_only_succeeds_when_every_action_does():
+    def run(status, ok):
+        return {"Status": status, "Statistics": {"TotalActions": 2, "SucceededActions": ok}}
+
+    assert run_workflow.succeeded(run("COMPLETED", 2))
+    assert not run_workflow.succeeded(run("COMPLETED", 0))
+    assert not run_workflow.succeeded(run("STOPPED", 2))
